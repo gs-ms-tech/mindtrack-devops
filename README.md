@@ -1,91 +1,118 @@
-DevOps Practice Project – Dist Directory
+Final Project-01-MindTrack
 
-This repository contains the production-ready build files (dist folder) for DevOps practice and deployment exercises.
+MindTrack final project document. The project is an end-to-end DevOps deployment of a React application: GitHub → Docker → ECR/Docker Hub → EKS → CodeBuild → CodePipeline → CloudWatch.
 
-It is intentionally structured to help learners focus on CI/CD pipelines, hosting, containerization, and infrastructure setup rather than application development.
+We will implement the project step by step, starting from cloning the source code and ending with application deployment, automated pipeline execution, and CloudWatch monitoring.
 
-📁 What This Repository Contains
+Stage 1 – Clone the GitHub repository
 
-dist/ – Compiled and production-ready static files
+Open Git Bash, Ubuntu terminal, or your Linux EC2 terminal.
 
-HTML
+Stage 2 – Create Dockerfile
 
-CSS
+We will use Nginx to serve the compiled React application.
 
-JavaScript
+The application must be accessible on port 3000.
 
-Assets (images, fonts, etc.)
+Create a file named "Dockerfile" in the repository root.
 
-These files are ready to deploy to:
+This configuration:
+- Starts Nginx on port 3000.
+- Serves the application from the dist directory.
+- Supports React client-side routing.
 
-Web servers (Nginx / Apache)
+Stage 3 – Build and test Docker image
 
-Cloud platforms (AWS S3, Azure Blob, GCP Storage)
+Check Docker installation:
+docker --version
 
-Containerized environments (Docker + Nginx)
+Build the image:
+docker build -t brain-tasks-app:v2 .
 
-Kubernetes clusters
+Run the container:
+docker run -d \
+  --name brain-tasks-container \
+  -p 3000:80 \
+  brain-tasks-app:v1
 
-CI/CD pipeline demonstrations
+If you are running Docker on EC2, use:
+Open the browser:
+http://http://13.234.29.82:3000/
 
-🎯 Purpose of This Repository
+Stage 4 – Create Docker Hub repository (Public/Private)
 
-This repository is designed for:
+Open Docker Hub -> Sign in or create an account -> Select Repositories -> Click Create repository -> Repository name: brain-tasks-app -> Select Public or Private according to your requirement -> Click Create.
 
-DevOps beginners
+Tag your image:
+docker tag brain-tasks-app:v2 georgestephenms/brain-tasks-app:v2
 
-CI/CD practice
+Push the image:
+docker push georgestephenms/brain-tasks-app:v2
 
-Deployment pipeline testing
+Stage 5 – Create AWS EKS cluster
+Install below Prerequisites for create AWS EKS Cluster
+- AWS account with permission to create EKS resources.
+- AWS CLI installed.
+- kubectl installed.
+- eksctl installed.
 
-Docker & Kubernetes deployment exercises
+Stage 6 – Create Kubernetes deployment and service YAML files
+deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brain-tasks-app
+  labels:
+    app: brain-tasks-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: brain-tasks-app
+  template:
+    metadata:
+      labels:
+        app: brain-tasks-app
+    spec:
+      containers:
+        - name: webserver
+          image: 755606277751/webserver1:latest
+          ports:
+            - containerPort: 3000
 
-Web server configuration practice
+service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: brain-tasks-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: brain-tasks-app
+  ports:
+    - protocol: TCP
+    - port: 80
+      targetPort: 3000
+	  
+Stage 7 – Configure CodeBuild
+We will configure CodeBuild to:
+1. Download source code from GitHub through CodePipeline.
+2. Build the Docker image.
+3. Push the Docker image to Docker Hub.
+4. Prepare Kubernetes deployment manifests.
+Create buildspec.yml
 
-Reverse proxy and load balancer setup
+Stage 8 – use AWS console to Configure CodePipeline 
 
-The goal is to simulate real-world deployment scenarios using already built application files.
+Important IAM configuration
 
-❓ Why is there NO package.json?
+The CodePipeline role needs permission to perform the EKS deployment action, and its IAM role must be granted the appropriate Kubernetes access through an EKS access entry.
 
-You may notice that this repository does not include:
+Stage 10 – CloudWatch monitoring
 
-package.json
+CodeBuild logs
+1. Open CloudWatch.
+2. Select Log groups.
+3. Find the CodeBuild log group.
 
-node_modules
-
-Source code (src/)
-
-Build tools configuration
-
-✅ Reason:
-
-This repository only contains the final production build output (dist), not the development source code.
-
-In a typical project:
-
-Developers write source code.
-
-The project is built using tools like:
-
-Node.js
-
-Webpack
-
-Vite
-
-React (or other frameworks)
-
-A dist/ folder is generated.
-
-Only the production build is deployed to servers.
-
-This repository represents step 4 only.
-
-Since this is already the compiled output:
-
-No dependencies are required
-
-No build process is required
-
-No package.json is needed
+Help us to monitoring logs
