@@ -57,6 +57,7 @@ Install below Prerequisites for create AWS EKS Cluster
 - eksctl installed.
 
 Stage 6 – Create Kubernetes deployment and service YAML files
+
 deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
